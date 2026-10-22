@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="mrbd-web-app-capable" content="yes">
+<!-- Google Analytics 4 -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0985K3ZXDR"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0985K3ZXDR');</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glass Translate Visual — Real-time AR Text Translation HUD</title>
+<meta name="description" content="Real-time visual text translation overlay for Meta Ray-Ban smart glasses. Camera OCR + instant AR translations for signs, menus, documents. $0.99/mo.">
+<meta name="keywords" content="smart glasses, Meta Ray-Ban, translation, OCR, AR overlay, HUD, real-time translate, visual translation">
+<meta name="author" content="AeternusVita">
+<meta name="robots" content="index,follow">
+<!-- Open Graph -->
+<meta property="og:title" content="Glass Translate Visual — AR Text Translation for Smart Glasses">
+<meta property="og:description" content="Point your Meta Ray-Ban camera at any text and see instant translations overlaid in AR. 5 free, then $0.99/mo.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://aeternusvita.io/wearables/glass-translate-visual/">
+<meta property="og:image" content="https://aeternusvita.io/wearables/glass-translate-visual/og-image.png">
+<!-- Twitter -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Glass Translate Visual">
+<meta name="twitter:description" content="Real-time AR text translation overlay on your smart glasses HUD.">
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#14B8A6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- Structured Data -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Glass Translate Visual","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0.99","priceCurrency":"USD","availability":"https://schema.org/InStock"},"description":"Real-time visual text translation with camera OCR and AR overlay for Meta Ray-Ban smart glasses HUD.","author":{"@type":"Organization","name":"AeternusVita","url":"https://aeternusvita.io"}}
+</script>
+<!-- Supabase CDN -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- Stripe CDN -->
+<script src="https://js.stripe.com/v3/"></script>
+<!-- Tesseract.js CDN (v5) -->
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+:root{--accent:#14B8A6;--bg:#0F172A;--surface:#1E293B;--surface2:#334155;--text:#F8FAFC;--text2:#94A3B8;--danger:#EF4444;--radius:8px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:min(100vw,600px);height:min(100dvh,600px);min-height:320px;background:var(--bg);color:var(--text);font-family:'SF Pro Display',system-ui,-apple-system,sans-serif;overflow:hidden;font-size:13px;position:relative}
+[dir="rtl"]{direction:rtl;text-align:right}
+.screen{display:none;width:100%;height:100%;flex-direction:column;position:absolute;top:0;left:0}
+.screen.active{display:flex}
+.hud-glass{background:rgba(17,17,17,0.92);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.08)}
+/* Promo */
+.promo{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(0,212,170,0.12);padding:4px 8px;text-align:center;font-size:10px}
+.promo a{color:var(--accent);text-decoration:none}
+/* Video + AR Overlay */
+#video-wrap{position:relative;width:100%;height:100%;background:#000;overflow:hidden}
+#camera{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+#ocr-layer{position:absolute;inset:0;z-index:10;pointer-events:none}
+.ocr-box{position:absolute;pointer-events:auto;background:rgba(0,0,0,0.75);border:1px solid var(--accent);border-radius:4px;padding:2px 4px;font-size:10px;line-height:1.2;min-width:40px;max-width:160px;box-shadow:0 2px 6px rgba(0,0,0,0.6);cursor:pointer;transition:transform .1s}
+.ocr-box:hover{transform:scale(1.03);z-index:20}
+.ocr-box .orig{color:#ddd;font-size:9px;opacity:.9}
+.ocr-box .trans{color:var(--accent);font-weight:600;font-size:11px}
+/* Top bar */
+.top-bar{position:absolute;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:6px 8px;background:linear-gradient(to bottom,rgba(0,0,0,0.85),transparent);font-size:12px}
+.top-bar .brand{font-weight:700;color:var(--accent);font-size:13px}
+.top-bar .langs{display:flex;gap:4px;align-items:center}
+.top-bar select{background:var(--surface2);color:#fff;border:1px solid #333;border-radius:4px;font-size:11px;padding:2px 4px}
+.top-bar .btn-tiny{background:none;border:1px solid #444;color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;cursor:pointer}
+.top-bar .btn-tiny.active{border-color:var(--accent);color:var(--accent)}
+/* Bottom controls */
+.bottom-bar{position:absolute;bottom:0;left:0;right:0;z-index:20;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px;background:linear-gradient(to top,rgba(0,0,0,0.9),transparent)}
+.bottom-bar button{background:var(--accent);color:#000;border:none;padding:8px 16px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer}
+.bottom-bar button.secondary{background:transparent;color:#fff;border:1px solid #555}
+.bottom-bar .count{font-size:10px;color:var(--text2);margin:0 8px}
+/* Panels */
+.panel{position:absolute;top:40px;bottom:40px;right:0;width:240px;background:var(--surface);border-left:1px solid #222;z-index:30;display:none;flex-direction:column;padding:8px;overflow:hidden}
+.panel.active{display:flex}
+.panel-header{display:flex;align-items:center;justify-content:space-between;padding:4px 8px;border-bottom:1px solid #222;font-size:12px;font-weight:600}
+.panel-scroll{flex:1;overflow:auto;padding:4px;font-size:12px}
+.panel-scroll .item{padding:6px 8px;border-bottom:1px solid #222;cursor:pointer}
+.panel-scroll .item:hover{background:#222}
+.ocr-item .from{font-size:10px;color:#888}
+.ocr-item .to{color:var(--accent)}
+/* Auth + Paywall */
+#login-screen,#paywall-screen{justify-content:center;align-items:center;padding:20px;background:#000;text-align:center}
+#login-screen h1{color:var(--accent);font-size:22px;margin-bottom:4px}
+#login-screen .sub{color:var(--text2);font-size:12px;margin-bottom:20px}
+#login-screen input,#paywall-screen input{width:240px;padding:10px 12px;background:var(--surface2);border:1px solid #333;border-radius:var(--radius);color:#fff;font-size:13px;margin-bottom:8px;outline:none}
+#login-screen input:focus{border-color:var(--accent)}
+.auth-btn{width:240px;padding:10px;border:none;border-radius:var(--radius);font-size:13px;cursor:pointer;margin-bottom:6px;font-weight:600}
+.auth-btn.primary{background:var(--accent);color:#000}
+.auth-btn.google{background:#fff;color:#333}
+.auth-btn.secondary{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.auth-toggle{color:var(--text2);font-size:11px;margin-top:10px;cursor:pointer}
+.auth-error{color:var(--danger);font-size:11px;margin:4px 0;min-height:14px}
+#paywall-screen h2{color:var(--accent);font-size:20px;margin-bottom:8px}
+.price{font-size:32px;font-weight:700;margin:8px 0}
+#paywall-screen p{color:var(--text2);font-size:12px;max-width:280px;margin-bottom:16px}
+/* Cookie */
+#cookie-banner{position:absolute;bottom:0;left:0;right:0;z-index:50;background:rgba(17,17,17,0.95);padding:8px 10px;display:none;align-items:center;justify-content:space-between;font-size:10px;border-top:1px solid #333}
+#cookie-banner.show{display:flex}
+#cookie-banner button{background:var(--accent);color:#000;border:none;padding:4px 10px;border-radius:4px;font-size:10px;cursor:pointer}
+#cookie-banner .reject{background:transparent;color:#888;border:1px solid #444}
+/* Toast */
+#toast{position:absolute;top:50px;left:50%;transform:translateX(-50%);z-index:60;background:rgba(0,0,0,0.85);color:#fff;padding:6px 14px;border-radius:20px;font-size:11px;opacity:0;pointer-events:none;transition:all .25s;border:1px solid var(--accent)}
+#toast.show{opacity:1}
+/* Misc */
+.reticle{position:absolute;top:50%;left:50%;width:260px;height:160px;transform:translate(-50%,-50%);border:1px dashed rgba(0,212,170,0.3);pointer-events:none;z-index:5;border-radius:4px}
+.status-dot{width:6px;height:6px;border-radius:50%;background:#0f0;margin-right:4px;display:inline-block}
+.status-dot.off{background:#555}
+.lang-badge{font-size:10px;padding:1px 5px;border-radius:3px;background:#222;color:#0f0;border:1px solid #0f0}
+
+.top-bar{top:22px;flex-wrap:wrap;gap:6px}.top-bar .langs{flex-wrap:wrap}.top-bar button,.panel button{min-height:36px}.bottom-bar{flex-wrap:wrap}.bottom-bar button{padding:8px 10px;min-height:44px}.panel{top:110px;max-width:100%}.promo{position:relative;height:22px;background:var(--bg);font-size:9px}#toast{top:110px;max-width:90%}.ocr-box{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<div class="promo"><a href="https://aeternusvita.io/wearables">More AV Glass Apps →</a></div>
+
+<!-- LOGIN / AUTH SCREEN -->
+<div id="login-screen" class="screen active">
+  <div style="width:280px">
+    <h1 id="l-title">TRANSLATE VISUAL</h1>
+    <p id="l-tagline" class="sub">AR text translation on your glasses</p>
+    <div id="auth-error" class="auth-error"></div>
+    <input id="auth-email" type="email" placeholder="Email" data-i18n-placeholder="loginEmail">
+    <input id="auth-pass" type="password" placeholder="Password" data-i18n-placeholder="loginPassword">
+    <button id="auth-btn" class="auth-btn primary">Sign In</button>
+    <button id="auth-google" class="auth-btn google">Sign in with Google</button>
+    <div class="auth-toggle" id="auth-toggle">New here? <span>Create Account</span></div>
+    <div style="margin-top:16px;font-size:10px;color:#555">Demo mode — any email works</div>
+  </div>
+</div>
+
+<!-- MAIN APP / HUD -->
+<div id="app-screen" class="screen">
+  <div id="video-wrap">
+    <video id="camera" autoplay playsinline muted></video>
+    <div id="ocr-layer"></div>
+    <div class="reticle"></div>
+
+    <!-- Top HUD bar -->
+    <div class="top-bar hud-glass">
+      <div>
+        <span class="brand">TRANSLATE</span>
+        <span id="cam-status" class="status-dot"></span>
+      </div>
+      <div class="langs">
+        <select id="source-select" title="Source language"></select>
+        <select id="target-select" title="Target language"></select>
+      </div>
+      <div>
+        <button id="btn-cam" class="btn-tiny">CAM</button>
+        <button id="btn-scan" class="btn-tiny" style="background:#14B8A6;color:#000;font-weight:700">SCAN</button>
+        <button id="btn-hist" class="btn-tiny">HIST</button>
+        <button id="btn-set" class="btn-tiny">SET</button>
+      </div>
+    </div>
+
+    <!-- Bottom bar -->
+    <div class="bottom-bar">
+      <button id="btn-start-cam">START CAMERA</button>
+      <span id="free-count" class="count">5 free</span>
+      <button id="btn-speak" class="secondary">🔊 SPEAK</button>
+    </div>
+  </div>
+</div>
+
+<!-- PAYWALL SCREEN -->
+<div id="paywall-screen" class="screen">
+  <div>
+    <h2 id="pw-title">Free Trial Ended</h2>
+    <p id="pw-msg">You've used all 5 free translations. Subscribe to continue.</p>
+    <div class="price">$0.99<span style="font-size:14px">/mo</span></div>
+    <button id="pw-subscribe" class="auth-btn primary" style="width:220px">Subscribe — $0.99/mo</button>
+    <button id="pw-back" class="auth-btn secondary" style="width:220px;margin-top:6px">Back</button>
+    <div style="font-size:10px;color:#555;margin-top:12px" id="pw-demo">Demo: activates instantly (no real charge)</div>
+  </div>
+</div>
+
+<!-- HISTORY PANEL -->
+<div id="history-panel" class="panel">
+  <div class="panel-header">
+    <span id="h-title">History</span>
+    <button id="btn-clear-hist" style="background:none;border:none;color:#f66;font-size:11px;cursor:pointer">Clear</button><button id="btn-export-hist" style="background:none;border:none;color:#06d;font-size:11px;cursor:pointer">Export CSV</button>
+    <button class="panel-close" data-close style="background:none;border:none;color:#fff;font-size:16px;cursor:pointer">&times;</button>
+  </div>
+  <div id="history-list" class="panel-scroll"></div>
+</div>
+
+<!-- SETTINGS PANEL -->
+<div id="settings-panel" class="panel">
+  <div class="panel-header">
+    <span id="s-title">Settings</span>
+    <button class="panel-close" data-close style="background:none;border:none;color:#fff;font-size:16px;cursor:pointer">&times;</button>
+  </div>
+  <div class="panel-scroll">
+    <div class="setting-row" style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #222">
+      <span id="s-lang">Language</span>
+      <select id="ui-lang-select" style="background:#222;color:#fff;border:1px solid #444;padding:2px 6px;border-radius:4px"></select>
+    </div>
+    <div class="setting-row" style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #222">
+      <span id="s-free">Free left</span>
+      <span id="s-free-count" style="color:var(--accent)"></span>
+    </div>
+    <button id="btn-subscribe-set" class="auth-btn primary" style="width:100%;margin:12px 0">Subscribe — $0.99/mo</button>
+    <button id="btn-logout" class="auth-btn secondary" style="width:100%">Log Out</button>
+    <div style="font-size:9px;color:#444;text-align:center;margin-top:16px">AeternusVita • v3 • 600×600 HUD</div>
+  </div>
+</div>
+
+<!-- Cookie Banner -->
+<div id="cookie-banner">
+  <span id="cb-msg">We use essential cookies for preferences &amp; history.</span>
+  <div>
+    <button id="cb-accept">Accept</button>
+    <button id="cb-decline" class="reject">Decline</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script src="translate-utils.js"></script>
+<script>
+const TU = window.TranslateUtils;
+const DEMO = document.documentElement.dataset.demo === 'true';
+const store = {getItem(key){try{return localStorage.getItem((DEMO?'demo-':'')+key);}catch{return null;}},setItem(key,value){try{localStorage.setItem((DEMO?'demo-':'')+key,value);}catch{}},removeItem(key){try{localStorage.removeItem((DEMO?'demo-':'')+key);}catch{}}};
+function readJSON(key, fallback) {try { return JSON.parse(store.getItem(key)) ?? fallback; } catch { return fallback; }}
+const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+// ===== CONFIG (PLACEHOLDERS — replace in production) =====
+const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+const STRIPE_PK = 'YOUR_STRIPE_PUBLISHABLE_KEY';
+const FREE_LIMIT = 5;
+const TESSERACT_CDN = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+const MYMEMORY = 'https://api.mymemory.translated.net/get';
+
+// ===== LANGS =====
+const LANGS = {en:'English',es:'Español',fr:'Français',de:'Deutsch',ja:'日本語',ko:'한국어',zh:'中文',pt:'Português',it:'Italiano',ar:'العربية'};
+const TESS_MAP = {en:'eng',es:'spa',fr:'fra',de:'deu',ja:'jpn',ko:'kor',zh:'chi_sim',pt:'por',it:'ita',ar:'ara'};
+const MYMEMORY_MAP = {en:'en',es:'es',fr:'fr',de:'de',ja:'ja',ko:'ko',zh:'zh',pt:'pt',it:'it',ar:'ar'};
+
+// ===== STATE =====
+let currentUser = null;
+let locale = {};
+let lang = store.getItem('gltv-ui-lang') || 'en';
+let sourceLang = DEMO ? 'en' : store.getItem('gltv-source') || 'auto';
+let targetLang = store.getItem('gltv-target') || 'es';
+let transCount = Math.max(0, Math.floor(Number(store.getItem('gltv-count')) || 0));
+let isSubscribed = store.getItem('gltv-sub') === 'true';
+let historyArr = readJSON('gltv-history', []);
+historyArr = Array.isArray(historyArr) ? historyArr.filter(h => h && typeof h === 'object').slice(0,40) : [];
+let cameraStream = null;
+let isScanning = false;
+let supabaseClient = null;
+let stripe = null;
+let tesseractWorker = null;
+
+// ===== HELPERS =====
+const $ = id => document.getElementById(id);
+const screens = document.querySelectorAll('.screen');
+var _elExport=$('btn-export-hist');
+if(_elExport){_elExport.addEventListener('click',function(){
+  var csv=TU.exportTranslations(historyArr);
+  var p=TU.clipPayload(csv,'gl-translations.csv');
+  if(typeof navigator!='undefined'&&navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(p.text).then(function(){if(_elExport)_elExport.textContent='Copied';setTimeout(function(){if(_elExport)_elExport.textContent='Export CSV';},1500);},function(){});
+  }else{if(_elExport)_elExport.textContent='CSV ready';}
+});}
+
+
+function showScreen(id) {
+  screens.forEach(s => s.classList.remove('active'));
+  const el = $(id);
+  if (el) el.classList.add('active');
+}
+function toast(msg, ms=1800) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), ms);
+}
+function saveHistory(item) {
+  historyArr.unshift(item);
+  if (historyArr.length > 40) historyArr.pop();
+  store.setItem('gltv-history', JSON.stringify(historyArr));
+}
+function updateFreeUI() {
+  const left = TU.freeScansLeft(transCount, FREE_LIMIT);
+  const el = $('free-count');
+  if (el) el.textContent = isSubscribed ? '∞' : `${left} free`;
+  const sfc = $('s-free-count');
+  if (sfc) sfc.textContent = isSubscribed ? 'Unlimited' : `${left} / ${FREE_LIMIT}`;
+}
+
+// ===== i18n =====
+async function loadLocale(l) {
+  if (DEMO) { locale = window.DEMO_LOCALE; lang = 'en'; applyLocale(); return; }
+  try {
+    const r = await fetch(`locales/${l}.json`);
+    locale = await r.json();
+    lang = l;
+    store.setItem('gltv-ui-lang', l);
+    applyLocale();
+  } catch(e) {
+    if (l !== 'en') loadLocale('en');
+  }
+}
+function t(key) { return locale[key] || key; }
+function applyLocale() {
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.getAttribute('data-i18n');
+    if (k) el.textContent = t(k);
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    const k = el.getAttribute('data-i18n-placeholder');
+    if (k) el.placeholder = t(k);
+  });
+  const ids = {
+    'l-title':'appName','l-tagline':'tagline','auth-btn':'login','auth-google':'loginGoogle',
+    'pw-title':'paywallTitle','pw-msg':'paywallMsg','pw-subscribe':'subscribe',
+    'h-title':'history','s-title':'settings','s-lang':'language','btn-clear-hist':'clearHistory',
+    'btn-subscribe-set':'subscribe','btn-logout':'logout'
+  };
+  Object.keys(ids).forEach(id => { if ($(id)) $(id).textContent = t(ids[id]); });
+  document.documentElement.lang = lang;
+  document.documentElement.dir = (lang === 'ar') ? 'rtl' : 'ltr';
+  // repopulate selects after rtl
+  populateLangSelects();
+}
+
+// ===== SUPABASE + STRIPE INIT =====
+function initClients() {
+  if (DEMO) return;
+  try {
+    if (window.supabase && SUPABASE_URL && !SUPABASE_URL.includes('YOUR')) {
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    }
+  } catch(e){ supabaseClient = null; }
+  try {
+    if (window.Stripe && STRIPE_PK && !STRIPE_PK.includes('YOUR')) {
+      stripe = window.Stripe(STRIPE_PK);
+    }
+  } catch(e){ stripe = null; }
+}
+
+// ===== AUTH (CDN Supabase + mock fallback) =====
+let isSignupMode = false;
+function setupAuth() {
+  const email = $('auth-email');
+  const pass = $('auth-pass');
+  const btn = $('auth-btn');
+  const google = $('auth-google');
+  const toggle = $('auth-toggle');
+  const err = $('auth-error');
+
+  function updateToggle() {
+    toggle.innerHTML = isSignupMode ? t('authToggleToLogin') : t('authToggleToSignup');
+  }
+  toggle.onclick = () => { isSignupMode = !isSignupMode; updateToggle(); btn.textContent = isSignupMode ? t('loginSignup') : t('login'); };
+
+  btn.onclick = async () => {
+    err.textContent = '';
+    const e = email.value.trim();
+    if (!e) return err.textContent = 'Email required';
+    try {
+      if (supabaseClient) {
+        let res;
+        if (isSignupMode) {
+          res = await supabaseClient.auth.signUp({email:e, password: pass.value || 'demo1234'});
+        } else {
+          res = await supabaseClient.auth.signInWithPassword({email:e, password: pass.value || 'demo1234'});
+        }
+        if (res.error) throw res.error;
+        currentUser = res.data.user || {email:e};
+      } else {
+        // mock
+        currentUser = {email: e, id: 'demo-'+Date.now()};
+      }
+      store.setItem('gltv-user', JSON.stringify(currentUser));
+      toast(t('authSuccess'));
+      enterApp();
+    } catch(ex) {
+      err.textContent = t('authError');
+    }
+  };
+
+  google.onclick = async () => {
+    if (supabaseClient) {
+      try { await supabaseClient.auth.signInWithOAuth({provider:'google'}); } catch{}
+    }
+    currentUser = {email:'demo@google.com', id:'demo-google'};
+    store.setItem('gltv-user', JSON.stringify(currentUser));
+    enterApp();
+  };
+
+  // restore session
+  (async () => {
+    const saved = store.getItem('gltv-user');
+    if (saved) {
+      currentUser = readJSON('gltv-user', null);
+      if (!currentUser) return;
+      if (supabaseClient) {
+        try {
+          const {data} = await supabaseClient.auth.getSession();
+          if (data?.session?.user) currentUser = data.session.user;
+        } catch(e){}
+      }
+      enterApp();
+    }
+  })();
+  updateToggle();
+}
+
+function enterApp() {
+  showScreen('app-screen');
+  updateFreeUI();
+  populateLangSelects();
+  // auto-start camera hint
+  if (!cameraStream) {
+    $('btn-start-cam').style.display = 'inline-block';
+  }
+}
+
+// ===== CAMERA =====
+async function startCamera() {
+  if (DEMO) { toast('Sample scene ready. Tap SCAN.'); return; }
+  try {
+    const video = $('camera');
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: {ideal:'environment'}, width:{ideal:640}, height:{ideal:640} }
+    });
+    video.srcObject = cameraStream;
+    $('cam-status').classList.add('active');
+    $('cam-status').classList.remove('off');
+    $('btn-start-cam').style.display = 'none';
+    toast('Camera ready — tap SCAN');
+  } catch(e) {
+    toast(t('cameraError'));
+  }
+}
+function stopCamera() {
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(t => t.stop());
+    cameraStream = null;
+  }
+  const v = $('camera');
+  if (v) v.srcObject = null;
+  $('cam-status').classList.remove('active');
+  $('cam-status').classList.add('off');
+}
+
+// ===== LANG SELECTS =====
+function populateLangSelects() {
+  const src = $('source-select');
+  const tgt = $('target-select');
+  if (!src || !tgt) return;
+  src.innerHTML = '';
+  tgt.innerHTML = '';
+  // source
+  const autoOpt = document.createElement('option');
+  autoOpt.value = 'auto'; autoOpt.textContent = 'English (default)';
+  src.appendChild(autoOpt);
+  Object.keys(LANGS).forEach(k => {
+    const o = document.createElement('option');
+    o.value = k; o.textContent = LANGS[k];
+    if (k === sourceLang) o.selected = true;
+    src.appendChild(o);
+  });
+  // target
+  Object.keys(LANGS).forEach(k => {
+    const o = document.createElement('option');
+    o.value = k; o.textContent = LANGS[k];
+    if (k === targetLang) o.selected = true;
+    tgt.appendChild(o);
+  });
+  src.onchange = () => { sourceLang = src.value; store.setItem('gltv-source', sourceLang); };
+  tgt.onchange = () => { targetLang = tgt.value; store.setItem('gltv-target', targetLang); };
+}
+
+// ===== OCR + TRANSLATE =====
+async function ensureTesseract() {
+  if (!window.Tesseract) {
+    await new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = TESSERACT_CDN;
+      s.onload = resolve;
+      s.onerror = () => reject(new Error('OCR script unavailable'));
+      document.head.appendChild(s);
+    });
+  }
+}
+async function getWorker(langCode) {
+  if (tesseractWorker) {
+    try { await tesseractWorker.terminate(); } catch(e){}
+  }
+  const tessLang = TESS_MAP[langCode] || 'eng';
+  tesseractWorker = await Tesseract.createWorker(tessLang, 1, {
+    logger: m => { if (m.status === 'recognizing text') console.debug('OCR %', Math.round(m.progress*100)); }
+  });
+  return tesseractWorker;
+}
+async function translateText(text, from='en', to='es') {
+  if (!text || text.length < 2 || from === to) return text;
+  if (DEMO) return {en:'Hello',es:'Hola',fr:'Bonjour',de:'Hallo',ja:'こんにちは',ko:'안녕하세요',zh:'你好',pt:'Olá',it:'Ciao',ar:'مرحبا'}[to] || text;
+  const f = MYMEMORY_MAP[from] || 'en';
+  const t = MYMEMORY_MAP[to] || 'es';
+  try {
+    const url = `${MYMEMORY}?q=${encodeURIComponent(text)}&langpair=${f}|${t}`;
+    const r = await fetch(url, {cache:'no-store'});
+    const j = await r.json();
+    return j?.responseData?.translatedText || text;
+  } catch(e) {
+    return text;
+  }
+}
+async function scanText() {
+  if (isScanning) return;
+  if (!DEMO && !cameraStream) { await startCamera(); }
+  const video = $('camera');
+  if (!DEMO && (!video || !video.videoWidth)) { toast(t('cameraError')); return; }
+
+  // paywall gate
+  if (!isSubscribed && transCount >= FREE_LIMIT) {
+    showScreen('paywall-screen');
+    return;
+  }
+
+  isScanning = true;
+  const origBtn = $('btn-scan').textContent;
+  $('btn-scan').textContent = t('scanning');
+
+  const canvas = document.createElement('canvas');
+  const w = DEMO ? 600 : Math.min(640, video.videoWidth);
+  const h = DEMO ? 600 : Math.round(video.videoHeight * w / video.videoWidth);
+  canvas.width = w; canvas.height = h;
+  try {
+    const srcForTess = (sourceLang === 'auto') ? 'en' : sourceLang;
+    let data;
+    if (DEMO) {
+      data = {lines: [{text:'Hello',bbox:{x0:140,y0:260,x1:360,y1:310}}]};
+    } else {
+      const ctx = canvas.getContext('2d', {willReadFrequently:true});
+      ctx.drawImage(video, 0, 0, w, h);
+      await ensureTesseract();
+      const worker = await getWorker(srcForTess);
+      ({ data } = await worker.recognize(canvas));
+    }
+
+    const layer = $('ocr-layer');
+    layer.innerHTML = ''; // clear previous
+
+    const scale = Math.max(video.clientWidth / w, video.clientHeight / h);
+    const offsetX = (video.clientWidth - w * scale) / 2;
+    const offsetY = (video.clientHeight - h * scale) / 2;
+
+    let items = [];
+    // prefer lines for better grouping
+    const lines = data.lines || [];
+    for (const line of lines.slice(0, 6)) {
+      const txt = (line.text || '').trim();
+      if (txt.length < 2 || txt.length > 60) continue;
+      const b = line.bbox;
+      if (!b) continue;
+      const left = Math.round(b.x0 * scale + offsetX);
+      const top = Math.round(b.y0 * scale + offsetY);
+      const ww = Math.round((b.x1 - b.x0) * scale);
+      const hh = Math.round((b.y1 - b.y0) * scale) + 4;
+
+      const translated = await translateText(txt, srcForTess, targetLang);
+      const box = document.createElement('div');
+      box.className = 'ocr-box';
+      box.style.left = left + 'px';
+      box.style.top = top + 'px';
+      box.style.width = Math.max(ww, 48) + 'px';
+      box.style.minHeight = Math.max(hh, 18) + 'px';
+      box.innerHTML = `<div class="orig">${escapeHTML(txt)}</div><div class="trans">${escapeHTML(translated)}</div>`;
+      box.onclick = () => {
+        navigator.clipboard?.writeText(translated).then(() => toast('Copied')).catch(() => toast('Copy unavailable'));
+      };
+      layer.appendChild(box);
+
+      items.push({original: txt, translated, from: srcForTess, to: targetLang, ts: Date.now()});
+    }
+
+    if (items.length === 0) {
+      toast(t('noText'));
+    } else {
+      // save first few to history
+      items.slice(0, 3).forEach(it => saveHistory(it));
+      transCount++;
+      store.setItem('gltv-count', transCount.toString());
+      updateFreeUI();
+      toast(t('addedToHistory'));
+      // auto clear overlays in 9s
+      setTimeout(() => { if (layer) layer.innerHTML = ''; }, 9000);
+    }
+  } catch(e) {
+    console.error(e);
+    toast(t('ocrError'));
+  } finally {
+    isScanning = false;
+    $('btn-scan').textContent = origBtn;
+    if (tesseractWorker) {
+      // keep worker for speed or terminate later
+    }
+  }
+}
+
+// ===== HISTORY RENDER =====
+function renderHistory() {
+  const list = $('history-list');
+  list.innerHTML = '';
+  if (!historyArr.length) {
+    list.innerHTML = '<div style="padding:12px;color:#666;font-size:11px">No translations yet. Tap SCAN.</div>';
+    return;
+  }
+  historyArr.slice(0,15).forEach((h, idx) => {
+    const d = document.createElement('div');
+    d.className = 'item ocr-item';
+    const time = new Date(h.ts).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+    d.innerHTML = `<div class="from">${escapeHTML(h.original)} → <span class="to">${escapeHTML(h.translated)}</span></div><div style="font-size:9px;color:#555">${escapeHTML(LANGS[h.from]||h.from)}→${escapeHTML(LANGS[h.to]||h.to)} • ${time}</div>`;
+    d.onclick = () => {
+      // quick re-show in overlay if possible
+      const layer = $('ocr-layer');
+      layer.innerHTML = '';
+      const box = document.createElement('div');
+      box.className = 'ocr-box';
+      box.style.left = '30px'; box.style.top = (40 + idx*28) + 'px';
+      box.style.width = 'auto';
+      box.innerHTML = `<div class="orig">${escapeHTML(h.original)}</div><div class="trans">${escapeHTML(h.translated)}</div>`;
+      layer.appendChild(box);
+      setTimeout(() => box.remove(), 6500);
+    };
+    list.appendChild(d);
+  });
+}
+
+// ===== SETTINGS + SUBSCRIBE =====
+function setupSettings() {
+  $('btn-set').onclick = () => {
+    $('settings-panel').classList.toggle('active');
+    $('history-panel').classList.remove('active');
+    updateFreeUI();
+  };
+  $('btn-hist').onclick = () => {
+    $('history-panel').classList.toggle('active');
+    $('settings-panel').classList.remove('active');
+    renderHistory();
+  };
+  document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => {
+    b.closest('.panel').classList.remove('active');
+  });
+  $('btn-clear-hist').onclick = () => {
+    if (confirm(t('clearConfirm'))) {
+      historyArr = [];
+      store.removeItem('gltv-history');
+      renderHistory();
+    }
+  };
+  // ui lang
+  const uiSel = $('ui-lang-select');
+  Object.keys(LANGS).forEach(k => {
+    const o = document.createElement('option');
+    o.value = k; o.textContent = LANGS[k];
+    if (k === lang) o.selected = true;
+    uiSel.appendChild(o);
+  });
+  uiSel.onchange = () => loadLocale(uiSel.value);
+
+  $('btn-subscribe-set').onclick = subscribeAction;
+  $('btn-logout').onclick = () => {
+    if (supabaseClient) supabaseClient.auth.signOut().catch(()=>{});
+    store.removeItem('gltv-user');
+    currentUser = null;
+    stopCamera();
+    toast(t('signOut'));
+    showScreen('login-screen');
+    $('history-panel').classList.remove('active');
+    $('settings-panel').classList.remove('active');
+  };
+}
+
+async function subscribeAction() {
+  if (stripe) {
+    // In real: create checkout session via backend
+    // For V3 demo we just activate
+  }
+  isSubscribed = true;
+  store.setItem('gltv-sub', 'true');
+  updateFreeUI();
+  toast('Subscribed (demo)');
+  if ($('paywall-screen').classList.contains('active')) {
+    showScreen('app-screen');
+  }
+  $('settings-panel').classList.remove('active');
+}
+
+// ===== PAYWALL =====
+function setupPaywall() {
+  $('pw-subscribe').onclick = subscribeAction;
+  $('pw-back').onclick = () => showScreen('app-screen');
+}
+
+// ===== COOKIE GDPR =====
+function setupCookie() {
+  const banner = $('cookie-banner');
+  if (store.getItem('gltv-cookies')) return;
+  setTimeout(() => banner.classList.add('show'), 1800);
+  $('cb-accept').onclick = () => {
+    store.setItem('gltv-cookies', '1');
+    banner.classList.remove('show');
+  };
+  $('cb-decline').onclick = () => {
+    store.setItem('gltv-cookies', '0');
+    banner.classList.remove('show');
+  };
+}
+
+// ===== SPEAK =====
+function setupSpeak() {
+  $('btn-speak').onclick = () => {
+    const last = historyArr[0];
+    if (!last) { toast('No translation yet'); return; }
+    try {
+      const u = new SpeechSynthesisUtterance(last.translated);
+      u.lang = targetLang;
+      speechSynthesis.speak(u);
+    } catch(e){ toast('Speech not supported'); }
+  };
+}
+
+// ===== MAIN INIT =====
+async function init() {
+  initClients();
+  if (DEMO) {
+    currentUser = {id:'sample'};
+    enterApp();
+    $('btn-start-cam').textContent = 'SAMPLE SCENE';
+    $('source-select').disabled = true;
+    $('ui-lang-select').disabled = true;
+  }
+  setupAuth();
+  setupSettings();
+  setupPaywall();
+  setupCookie();
+  setupSpeak();
+
+  // camera buttons
+  $('btn-start-cam').onclick = startCamera;
+  $('btn-cam').onclick = () => {
+    if (cameraStream) stopCamera();
+    else startCamera();
+  };
+  $('btn-scan').onclick = scanText;
+
+  // initial lang
+  await loadLocale(lang);
+
+  // restore count/sub
+  updateFreeUI();
+
+  // populate selects (after locale)
+  setTimeout(populateLangSelects, 60);
+
+  // sw
+  if (!DEMO && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  }
+
+  // demo: if no user after 3s show hint (already handled by auth restore)
+  console.log('%c[glass-translate-visual] V3 HUD ready — Grok build', 'color:#14B8A6');
+}
+
+// boot
+init();
+</script>
+<script src="https://aeternusvita.io/widget/cross-promo.js" defer></script>
+</body>
+</html>

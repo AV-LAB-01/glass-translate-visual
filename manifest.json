@@ -1,0 +1,30 @@
+{
+  "name": "TRANSLATE VISUAL — Glass Text Translation HUD",
+  "short_name": "TRANSLATE",
+  "description": "Real-time visual text translation overlay for signs, menus, documents on Meta Ray-Ban smart glasses. Camera OCR + instant AR translate.",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#000000",
+  "theme_color": "#00D4AA",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "categories": [
+    "utilities",
+    "productivity",
+    "travel"
+  ],
+  "lang": "en",
+  "dir": "ltr",
+  "scope": "./"
+}
