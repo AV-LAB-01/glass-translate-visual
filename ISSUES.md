@@ -34,3 +34,7 @@
 - Added translate-utils.js (freeScansLeft/truncate/paywallActive), tests/translate-utils.test.js 4/4, wired freeScansLeft into updateFreeUI; generated icon-192/512.png + og-image.png (teal #00D4AA on #000000).
   - M2: Export history to PDF/clipboard — added CSV_HEADERS/exportTranslations/clipPayload to translate-utils.js (pure), tests/translate-csv.test.js 5/5 (utils 4/4 intact); index.html Export CSV button copies CSV via clipboard (gated tap). Share to social/notes apps (Web Share API) is the next human-only step.
 - Human-only left [ ]: Meta Wearables Device Access Toolkit preview, Neural Band gesture + voice command hardware test, real Supabase/Stripe backend.
+
+
+## Onboarding-before-paywall flag (2026-10-29, vrxrglass wave 2)
+- [ ] index.html line 116: `login-screen` is the default active screen outside demo mode. Sign-up must be the last step of first-run UX; let a first scan run before offering sign-in. Out of scope for the docs pass, so recorded here per HUB-DASHBOARD/AGENTS.md.
