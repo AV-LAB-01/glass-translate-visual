@@ -1,0 +1,47 @@
+{
+ "HERO": "a speech-swap glyph: two overlapping rounded squares labelled A and a simple character",
+ "items": [
+  {
+   "id": "ui-swap",
+   "group": "ui",
+   "w": 1024,
+   "h": 1024,
+   "prompt": "The speech-swap glyph. Glanceable teal-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous teal line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Single subject centred on a plain black background, palette panel #000000, text #FFFFFF, teal #14B8A6, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 1024×1024. For the Translate Visual P0 build, ui set."
+  },
+  {
+   "id": "ui-overlay",
+   "group": "ui",
+   "w": 1024,
+   "h": 1024,
+   "prompt": "Translation overlay box with two text lines. Glanceable teal-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous teal line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Single subject centred on a plain black background, palette panel #000000, text #FFFFFF, teal #14B8A6, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 1024×1024. For the Translate Visual P0 build, ui set."
+  },
+  {
+   "id": "ui-language-pair",
+   "group": "ui",
+   "w": 1024,
+   "h": 1024,
+   "prompt": "Language pair chip set with plain letter codes. Glanceable teal-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous teal line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Single subject centred on a plain black background, palette panel #000000, text #FFFFFF, teal #14B8A6, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 1024×1024. For the Translate Visual P0 build, ui set."
+  },
+  {
+   "id": "ui-phrase-list",
+   "group": "ui",
+   "w": 1024,
+   "h": 1024,
+   "prompt": "Saved phrase list glyph. Glanceable teal-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous teal line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Single subject centred on a plain black background, palette panel #000000, text #FFFFFF, teal #14B8A6, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 1024×1024. For the Translate Visual P0 build, ui set."
+  },
+  {
+   "id": "store-lifestyle",
+   "group": "store",
+   "w": 768,
+   "h": 1344,
+   "prompt": "Traveller at a café table abroad wearing glasses. Glanceable teal-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous teal line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Full-bleed composition, palette panel #000000, text #FFFFFF, teal #14B8A6, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 768×1344. For the Translate Visual P0 build, store set."
+  },
+  {
+   "id": "environment-station",
+   "group": "environment",
+   "w": 1344,
+   "h": 768,
+   "prompt": "Train station sign with an overlay box. Glanceable teal-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous teal line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Full-bleed composition, palette panel #000000, text #FFFFFF, teal #14B8A6, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 1344×768. For the Translate Visual P0 build, environment set."
+  }
+ ]
+}
