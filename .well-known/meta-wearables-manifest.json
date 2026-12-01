@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "name": "Glass Translate Visual",
+  "description": "Real-time visual text translation overlay for Meta Ray-Ban smart glasses. Camera OCR + instant AR translations for signs, menus, documents. $0.99/mo.",
+  "appearance": {
+    "theme_color": "#14B8A6",
+    "icon": {
+      "src": "icon-192.png",
+      "type": "monochrome"
+    }
+  }
+}
